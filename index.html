@@ -2829,6 +2829,30 @@ void main() {
      A drawing is a pure function of time, so a reel can stop on any frame and resume from it.
      Only the reel in front runs, on its own timer at about thirty frames a second, so the main loop
      (and the shader behind it) can stay asleep while a reel plays. */
+  /* ---------- Clip: where a video gets its file from ----------
+     A browser can seek in a video, and Safari and every browser on iOS will play it at all, only when the server
+     answers byte-range requests with 206. This site's host answers them with the whole file. So a clip that has to
+     be seekable (the detail window), and every clip on WebKit, is fetched once and played from memory. On a host
+     that does serve ranges the same request finds that out and the browser streams the file as usual. */
+  const Clip = (() => {
+    const ua = navigator.userAgent || '';
+    const webkit = /AppleWebKit/.test(ua) && !/Chrome|Chromium|Edg\/|Android/.test(ua);
+    const got = new Map();
+    function url(src, seekable) {                                   // a promise of an address a <video> can play
+      if ((!webkit && !seekable) || !window.fetch || !window.URL || !URL.createObjectURL) return Promise.resolve(src);
+      if (!got.has(src)) {
+        got.set(src, fetch(src, { headers: { Range: 'bytes=0-1' } }).then((r) => {
+          if (r.status === 206) return src;
+          if (!r.ok) throw new Error('clip');
+          return r.blob().then((file) => URL.createObjectURL(file));
+        }).catch(() => src));
+      }
+      return got.get(src);
+    }
+    return { url };
+  })();
+
+
   const Reels = (() => {
     const TAU = Math.PI * 2;
     const items = [];
@@ -3093,9 +3117,13 @@ void main() {
       if (!now) return;
       now.el.classList.add('is-playing');
       if (now.video) {
-        if (!now.video.getAttribute('src')) now.video.src = now.video.dataset.src;
-        const p = now.video.play();
-        if (p && p.catch) p.catch(() => {});
+        const v = now.video;
+        Clip.url(v.dataset.src, false).then((u) => {
+          if (!v.getAttribute('src')) v.src = u;
+          if (items[current] !== now) return;                         // the viewer moved on while the file was coming
+          const p = v.play();
+          if (p && p.catch) p.catch(() => {});
+        });
       }
       if (now.draw && !raf) { last = performance.now(); raf = requestAnimationFrame(frame); }
     }
@@ -3781,7 +3809,8 @@ void main() {
         media.appendChild(f); media.hidden = false;
       } else if (m.src) {
         const v = document.createElement('video');
-        v.src = m.src; if (m.poster) v.poster = m.poster;
+        Clip.url(m.src, true).then((u) => { if (v.isConnected) v.src = u; });
+        if (m.poster) v.poster = m.poster;
         v.controls = true; v.muted = true; v.loop = true; v.playsInline = true; v.preload = 'metadata';
         if (!reduce) v.autoplay = true;
         media.appendChild(v); media.hidden = false;
