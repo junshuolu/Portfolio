@@ -545,7 +545,7 @@ html.js.is-ready .hero__body { opacity: 1; transform: none; }
 .stage__head .sec__intro { font-size: 15px; }
 .stage__inner {
   position: relative; justify-self: center;
-  width: min(1180px, 100%); height: min(66vh, 680px);
+  width: min(1400px, 100%); height: min(66vh, 680px);
   margin-top: 12vh;
   transform-style: preserve-3d;
   transform: rotateX(calc(var(--ty, 0) * 1deg)) rotateY(calc(var(--tx, 0) * 1deg));
@@ -579,10 +579,7 @@ html.js.is-ready .hero__body { opacity: 1; transform: none; }
   width: 34px; height: 1px; background: var(--ink);
   transform-origin: left; transform: rotate(28deg);
 }
-.part { --w: clamp(250px, 25vw, 340px); }
-.part--1 { --w: clamp(270px, 28vw, 390px); }
-.part--1 h3 { font-size: 1.7rem; }
-.part--2 { --w: clamp(260px, 26vw, 360px); }
+.part { --w: clamp(250px, 21vw, 330px); }                           /* four across in the exploded view */
 
 /* --------------------------------------------------------------------------
    Tables: bill of materials, revisions
@@ -683,9 +680,9 @@ html.js.is-ready .hero__body { opacity: 1; transform: none; }
 /* --------------------------------------------------------------------------
    Responsive
    -------------------------------------------------------------------------- */
-/* Work, flat: six parts need about 1360 x 860 to explode without overlapping.
+/* Work, flat: seven parts (four above, three below) need about 1680 x 1040 to explode without overlapping.
    Below that the parts sit in a plain grid. Keep this query in step with `desk` in the script. */
-@media (max-width: 1359px), (max-height: 859px) {
+@media (max-width: 1679px), (max-height: 1039px) {
   .sec--work { padding: clamp(80px, 12vh, 140px) var(--gutter) 0; }
   .work { height: auto; }
   .stage { position: static; height: auto; display: block; perspective: none; }
@@ -850,7 +847,7 @@ html.js.is-ready .hero__body { opacity: 1; transform: none; }
 
 /* --------------------------------------------------------------------------
    Work, as a space (the script sets html.space-on)
-   The same six cards, standing one behind another in depth. Scrolling carries the viewer past them one
+   The same cards, standing one behind another in depth. Scrolling carries the viewer past them one
    at a time; at the end they close into an arc around the viewer, and the pointer looks along it.
    Each card carries a reel: a still that drifts, or a small drawing that runs while the card is in front.
    Needs a mouse, about 1100 x 620 of window and no reduced-motion request; without those the two layouts
@@ -861,7 +858,7 @@ html.space-on .only-space { display: inline; }
 html.space-on .stage__head .only-exploded { display: none; }
 
 html.space-on .sec--work { padding: 0 var(--gutter); }
-html.space-on .work { height: 820vh; }
+html.space-on .work { height: 925vh; }
 html.space-on .stage {
   position: sticky; top: 0; height: 100vh; display: block;
   margin: 0 calc(var(--gutter) * -1);                               /* full bleed: a card may leave by the edge of the window */
@@ -889,8 +886,15 @@ html.space-on .part {
   transform-style: flat; backface-visibility: hidden;
   will-change: transform, opacity;
 }
-html.space-on .part {                                               /* the ground is polished: each card stands on its own reflection */
-  -webkit-box-reflect: below 12px linear-gradient(to bottom, transparent 68%, rgba(0, 0, 0, 0.15));
+html.space-on .part::after {                                        /* the ground is polished: a card's light lies on it under its feet.
+                                                                       Painted with the card, so it costs nothing per frame; a true mirror
+                                                                       (box-reflect) re-rendered every card on every frame and halved the frame rate */
+  content: ""; position: absolute; left: 0; right: 0; top: calc(100% + 10px); height: 34%; pointer-events: none;
+  background:
+    linear-gradient(to bottom, color-mix(in oklab, var(--brass) 38%, transparent), transparent 2px),
+    linear-gradient(to bottom, color-mix(in oklab, var(--ink) 9%, transparent), transparent 82%);
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent);
+          mask-image: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent);
 }
 html.space-on .part .plate { padding: 0 24px 22px; }
 html.space-on .part h3, html.space-on .part--1 h3 { font-size: 1.55rem; margin: 18px 0 9px; }
@@ -910,6 +914,7 @@ html.space-on .reel {
   box-shadow: inset 0 -1px 0 var(--line);
 }
 @media (max-height: 780px) { html.space-on .reel { aspect-ratio: 2.25 / 1; } }
+@media (max-height: 780px) { html.space-on .reel video { object-fit: contain; background: #05060b; } }   /* a short window: a film keeps its whole frame, subtitles included */
 .reel canvas, .reel__img, .reel video { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .reel video { object-fit: cover; opacity: 0; transition: opacity 0.5s var(--ease-out); }   /* a card with data-video: shown once it really plays */
 .reel video.is-live { opacity: 1; }
@@ -955,37 +960,15 @@ html.space-on .reel {
 .reel.is-playing .reel__bar { animation: reel-bar 10s linear infinite; }
 @keyframes reel-bar { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 
-/* ----- what stands in the space besides the cards: lines on the ground, frames to pass through, numbers ----- */
-.space__bar, .space__line, .space__corner, .space__num, .space__shelf, .space__mote { display: none; }
-html.space-on .space__mote {                                        /* dust hanging in the air: it is what makes moving feel like moving */
-  display: block; position: absolute; left: 50%; top: 50%; pointer-events: none;
-  width: var(--w, 2px); height: var(--h, 2px); margin: calc(var(--h, 2px) / -2) 0 0 calc(var(--w, 2px) / -2);
-  border-radius: 2px; background: var(--ink); opacity: var(--o, 0.5);
-}
-html.space-on .space__mote--brass { background: var(--brass); }
-html.space-on .space__bar, html.space-on .space__line, html.space-on .space__corner,
+/* ----- what stands in the space besides the cards -----
+   The ground lines, the frames to pass through and the dust in the air are drawn on one canvas behind the cards
+   (Space.draw): as elements they were about 180 layers for the graphics card to carry on every frame.
+   Only the numbers and the arc's shelf are elements. */
+.space__cv, .space__num, .space__shelf { display: none; }
+html.space-on .space__cv { display: block; position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 html.space-on .space__num, html.space-on .space__shelf {
   display: block; position: absolute; left: 50%; top: 50%; pointer-events: none;
-  opacity: calc(var(--o, 1) * var(--way, 1));                        /* --way: the script fades the way in as the arc closes */
 }
-html.space-on .space__bar {
-  width: 2000px; height: 1px; margin: 0 0 0 -1000px;
-  background: linear-gradient(to right, transparent, color-mix(in oklab, var(--ink) 34%, transparent) 30%, color-mix(in oklab, var(--ink) 34%, transparent) 70%, transparent);
-}
-html.space-on .space__line {
-  width: 1px; height: var(--len, 6000px); margin: calc(var(--len, 6000px) / -2) 0 0 0;
-  background: color-mix(in oklab, var(--ink) 26%, transparent);
-}
-html.space-on .space__line--mid { background: color-mix(in oklab, var(--brass) 70%, transparent); }
-html.space-on .space__corner {
-  width: 74px; height: 74px; margin: -37px 0 0 -37px;
-  border: 0 solid color-mix(in oklab, var(--ink) 52%, transparent);
-}
-html.space-on .space__corner--brass { border-color: color-mix(in oklab, var(--brass) 82%, transparent); }
-html.space-on .space__corner[data-c="0"] { border-left-width: 1px; border-top-width: 1px; }
-html.space-on .space__corner[data-c="1"] { border-right-width: 1px; border-top-width: 1px; }
-html.space-on .space__corner[data-c="2"] { border-right-width: 1px; border-bottom-width: 1px; }
-html.space-on .space__corner[data-c="3"] { border-left-width: 1px; border-bottom-width: 1px; }
 html.space-on .space__num {
   width: 320px; margin: -220px 0 0 -160px; text-align: center;
   font-family: var(--font-sans); font-weight: 600; font-size: 440px; line-height: 1;
@@ -1167,7 +1150,7 @@ html.space-on .stage.is-arc .part { cursor: pointer; }
       <div class="stage">
         <div class="stage__head">
           <h2 id="work-h">Selected work</h2>
-          <p class="sec__intro">Six projects across AI applications, tooling, and full-stack delivery. <span class="only-exploded">Click any card to read more.</span><span class="only-space">Scroll to move through them.</span></p>
+          <p class="sec__intro">Seven projects across AI applications, tooling, full-stack delivery, and a code-rendered short film. <span class="only-exploded">Click any card to read more.</span> <span class="only-space">Scroll to move through them.</span></p>
         </div>
         <div class="stage__inner" id="stage">
 
@@ -1279,6 +1262,21 @@ html.space-on .stage.is-arc .part { cursor: pointer; }
               <div class="part__full" hidden>
                 <p>A zero-dependency, single-file portfolio website. A WebGL2 shader renders a dark brushed-metal surface with anisotropic highlights and heat-tint colour, dynamically lit by the visitor's cursor: the hero typography shifts along a variable-font width axis, cards cast directional shadows, and clicking the titanium finish triggers a subtle burst of sparks. In the hero, a cloud of up to about ten thousand points, simulated on the CPU and rendered in a single WebGL2 draw call, morphs between two figures: machined parts from my family's factory and an agent system diagram.</p>
                 <p>Concept, specification, and acceptance are mine; the implementation was generated with Claude Code and verified using jsdom smoke tests and the Khronos GLSL validator. Press <kbd>/</kbd> anywhere to open the console.</p>
+              </div>
+            </div>
+          </article>
+          <article class="part part--7 plate-wrap" data-part="6" data-repo="" data-live="" data-poster="media/no002.jpg" data-poster-alt="Still frame from the short film: a night window, a hand holding a phone with holiday photos on the screen, and the title &quot;7个在度假，就我在上班？&quot; (&quot;7 on holiday, just me at work?&quot;) in large letters." data-video="media/no002.mp4">
+            <div class="balloon" aria-hidden="true">7</div>
+            <div class="plate">
+              <h3>7 on holiday, just me at work?</h3>
+              <p class="part__line">89-second short film on denominator neglect: every frame rendered in three.js (AI-assisted), with code-synthesised sound effects.</p>
+              <dl class="spec">
+                <dt>Stack</dt><dd>three.js, WebGL, headless browser, code-synthesised SFX; Claude Code</dd>
+                <dt>Status</dt><dd>Published 2026.11 on Bilibili and Douyin</dd>
+              </dl>
+              <button class="part__open" type="button" aria-haspopup="dialog">Details <span>07</span></button>
+              <div class="part__full" hidden>
+                <p>Episode No.002 of 「实验 No.XXX」 (Experiment No.XXX), a short-film series applying counter-intuitive probability to everyday feelings. Running 89 seconds in 16:9 at 1080p60 with no voice-over, it speaks only through large on-screen text and subtitles. Published on Bilibili and Douyin on 9 November 2026 with each platform's AI-generated content declaration.</p><p>The film unpacks why a feed full of holiday photos makes it feel as though everyone else is always travelling. Taking hypothetical demonstration parameters rather than statistics: suppose you have 200 friends, each on holiday for exactly 10 days a year. On an average day, 200 × 10 ÷ 365 ≈ 5.48 friends are away; if those days fall randomly and independently, at least one friend is on holiday on about 99.6% of days (roughly 364 days a year). The bias is <strong>denominator neglect</strong>: focusing on the numerator (7 on holiday) while forgetting the denominator (200 friends). The calendar shown is a single seeded simulation (mulberry32, seed 20261108), fixed before looking at the result with no redraws, where the "today" column has 7 friends away and 193 not. It closes with "Not everyone is on holiday; you just have a lot of friends" (「不是都在度假，是好友多。」) and the formula: friends × holiday days per person ÷ 365.</p><p>Every frame is drawn by code (three.js / WebGL) and rendered frame by frame in a headless browser, with sound effects synthesised by code. Production moved through seven sign-off stages (topic, script, sound, style frames, first 20 seconds, full film, and release package) and 35 render revisions; a checking script verifies every on-screen number against the calculation, along with subtitle length and reading speed. I chose the topic, made the decisions at each stage (length, title, cover, and release), and approved every stage; the script, code, and sound were produced with AI coding tools, mainly Claude Code.</p><p>The copy on this site is a 960×540 web cut with the code-synthesised sound effects only; the third-party music from the published release is not included.</p>
               </div>
             </div>
           </article>
@@ -1401,7 +1399,7 @@ html.space-on .stage.is-arc .part { cursor: pointer; }
 <div class="detail" id="detail" role="dialog" aria-modal="true" aria-labelledby="detailTitle" hidden>
   <div class="detail__win">
     <div class="detail__top">
-      <span id="detailLabel">Project 01 / 06</span>
+      <span id="detailLabel">Project 01 / 07</span>
       <button type="button" id="detailClose" aria-label="Close details">esc</button>
     </div>
     <figure class="detail__media" id="detailMedia"></figure>
@@ -1465,7 +1463,7 @@ html.space-on .stage.is-arc .part { cursor: pointer; }
 
   const reduce = mq('(prefers-reduced-motion: reduce)').matches;
   const fine = mq('(pointer: fine)').matches;
-  const desk = mq('(min-width: 1360px) and (min-height: 860px)');   // room for the exploded view; see "Work, flat" in the CSS
+  const desk = mq('(min-width: 1680px) and (min-height: 1040px)');   // room for the exploded view; see "Work, flat" in the CSS
   const hasCursor = fine && !reduce;
   const PX_MM = 25.4 / 96;
 
@@ -2735,12 +2733,13 @@ void main() {
   const Work = (() => {
     const sec = $('.work'), stage = $('#stage'), parts = $$('.part'), headIntro = $('.stage__head .sec__intro');
     const layout = [
-      { x: -0.35, y: -0.27, z: 70, rx: 3, ry: -7 },
-      { x: 0.00, y: -0.29, z: -40, rx: -2, ry: 3 },
-      { x: 0.34, y: -0.27, z: -70, rx: -2, ry: 6 },
-      { x: -0.34, y: 0.31, z: -110, rx: 4, ry: 5 },
+      { x: -0.375, y: -0.27, z: 70, rx: 3, ry: -7 },                 // four above
+      { x: -0.125, y: -0.29, z: -40, rx: -2, ry: -2 },
+      { x: 0.125, y: -0.28, z: 10, rx: 2, ry: 3 },
+      { x: 0.375, y: -0.27, z: -70, rx: -2, ry: 6 },
+      { x: -0.25, y: 0.31, z: -110, rx: 4, ry: 5 },                  // three below
       { x: 0.00, y: 0.29, z: 20, rx: 3, ry: -2 },
-      { x: 0.33, y: 0.25, z: 0, rx: -3, ry: -5 },
+      { x: 0.25, y: 0.26, z: 0, rx: -3, ry: -5 },
     ];
     const tilt = parts.map(() => ({ rx: new Spring(0, 110, 16), ry: new Spring(0, 110, 16) }));
     let top = 0, runway = 1, sw = 1, sh = 1, active = false, struck = false, ready = false;   // ready: Space exists (it is defined after this)
@@ -3105,29 +3104,29 @@ void main() {
       if (!document.hidden && items[current] && items[current].draw && !raf) { last = performance.now(); raf = requestAnimationFrame(frame); }
     });
     palette();
-    return { build, size, play, theme };
+    return { build, size, play, theme, colors: () => ({ ink, brass }) };
   })();
 
   /* ---------- Space: the work, standing in depth ----------
-     With a mouse and enough window, the six cards stop being a grid. They stand one behind another,
+     With a mouse and enough window, the cards stop being a grid. They stand one behind another,
      left and right of a way that runs into the screen, and the scroll position is where the viewer is on it.
 
        the way in   The viewer comes to a stop in front of each card in turn. A card that is still ahead is
                     turned toward the middle and dimmed by distance; the one in front turns to face the
                     viewer and its reel runs; one that has been passed swings flat against the side and is gone.
-       the arc      After the last card the six come back and stand in an arc around the viewer.
+       the arc      After the last card they all come back and stand in an arc around the viewer.
                     Moving the pointer looks along it; the card under the pointer steps forward to full size.
 
      How it is built: the stage has a CSS perspective of P pixels, so the eye sits P in front of the plane
      where things are drawn at their own size. Everything lives in one element, the world. A card's transform
      is its place in the world; the world's transform is the camera, inverted: a turn about the eye, then a
-     move. Nothing here is a 3D engine, only six elements and a handful of lines that the browser composites.
+     move. Nothing here is a 3D engine, only the cards and a handful of lines that the browser composites.
 
      One number drives the way in: u, the viewer's position counted in cards (u = 2 means "in front of the
      third card"). A second, f, runs from 0 to 1 while the arc closes. Both come from the scroll position, so
      scrolling back plays everything in reverse. */
   const Space = (() => {
-    const none = { active: () => false, update: () => false, measure() {}, relabel() {}, go() {}, nudge: () => false };
+    const none = { active: () => false, update: () => false, measure() {}, relabel() {}, go() {}, nudge: () => false, theme() {} };
     const sec = $('.work'), stage = $('.stage'), world = $('#stage'), parts = $$('.part');
     const head = $('.stage__head'), title = $('.stage__head h2');
     const N = parts.length;
@@ -3147,7 +3146,7 @@ void main() {
     const RADIUS = 1760;                    // from the eye to a card in the arc
     const PULL = 120;                       // the camera steps back this far as the arc closes
     const GROUND = 350;                     // the ground lines, just under the cards' feet
-    const RISE = [0, -38, 28, -22, 34, -10];
+    const RISE = [0, -38, 28, -22, 34, -10, 24];
     const MOTES = 120;                      // specks and short streaks hanging in the air
     const DEG = Math.PI / 180;
 
@@ -3167,6 +3166,8 @@ void main() {
     const tiltX = parts.map(() => new Spring(0, 150, 21)), tiltY = parts.map(() => new Spring(0, 150, 21));   // degrees: the card under the pointer leans away from it
     const size = parts.map(() => ({ w: 440, h: 520 }));             // each card's own size, read in measure
     const nums = [], shelves = [], railBtns = [];
+    const segs = [], dots = [];                                      // the drawn scene: line segments and specks, in world units
+    let cv = null, ctx = null, dpr = 1, drawn = '', ink = [232, 228, 218], brass = [210, 178, 126];
     let rail = null, hint = null;
     let hover = -1, held = -1, keys = false, front = -1, arc = 0, shown = -2, deep = null, inArc = null, playing = -2;
     const state = parts.map(() => ({ vis: null, far: null, open: null, tf: '', op: '', blur: '' }));
@@ -3192,19 +3193,22 @@ void main() {
       built = true;
       parts.forEach((part, i) => Reels.build(part, i));
 
-      // the ground: cross lines every quarter gap, three lines running in, the middle one brass
-      const near = 700, far = -(N - 1) * GAP - 1500, len = near - far;
-      for (let z = near; z >= far; z -= GAP / 4) piece('space__bar', 0, GROUND, Math.round(z));
-      [-300, 0, 300].forEach((x) => {
-        const el = piece('space__line' + (x === 0 ? ' space__line--mid' : ''), x, GROUND, Math.round((near + far) / 2), ' rotateX(90deg)');
-        el.style.setProperty('--len', len + 'px');
-      });
+      // the ground: cross lines every quarter gap, fading out toward their ends; three lines running in, the middle one brass
+      const near = 700, far = -(N - 1) * GAP - 1500;
+      const seg = (x1, y1, z1, x2, y2, z2, a, tint) => segs.push({ x1, y1, z1, x2, y2, z2, a, tint });
+      for (let z = near; z >= far; z -= GAP / 4) {
+        const zz = Math.round(z);
+        [[-1000, -700, 0.1], [-700, -400, 0.24], [-400, 400, 0.34], [400, 700, 0.24], [700, 1000, 0.1]].forEach((p) => seg(p[0], GROUND, zz, p[1], GROUND, zz, p[2], 0));
+      }
+      // the long lines are cut into gap-long pieces, so each fades with its own distance
+      [-300, 0, 300].forEach((x) => { for (let z = near; z > far; z -= GAP) seg(x, GROUND, z, x, GROUND, Math.max(far, z - GAP), x === 0 ? 0.7 : 0.26, x === 0 ? 1 : 0); });
       // a frame to pass through, half way to each card: four corners, no sides
       for (let i = 0; i < N; i++) {
-        const z = Math.round(home[i].z + GAP * 0.5), w = 760, h = 430;
-        [[-w, -h], [w, -h], [w, h], [-w, h]].forEach((c, k) => {
-          const el = piece('space__corner' + (i % 2 ? ' space__corner--brass' : ''), c[0], c[1] - 20, z);
-          el.dataset.c = String(k);
+        const z = Math.round(home[i].z + GAP * 0.5), w = 760, h = 430, arm = 37, tint = i % 2, a = tint ? 0.82 : 0.52;
+        [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach((c) => {
+          const cx = c[0] * w, cy = c[1] * h - 20, px = cx + c[0] * arm, py = cy + c[1] * arm;   // the corner point is the outer one
+          seg(px, py, z, cx - c[0] * arm, py, z, a, tint);
+          seg(px, py, z, px, cy - c[1] * arm, z, a, tint);
         });
       }
       // dust in the air, all the way in and around where the arc will stand: specks, and short streaks lying
@@ -3217,12 +3221,16 @@ void main() {
         let x = Math.round((rnd() * 2 - 1) * 1900);
         const y = Math.round(lerp(-640, GROUND - 30, rnd()));
         if (Math.abs(x) < 110) x += x < 0 ? -140 : 140;              // keep the middle of the way clear: the eye travels there
-        const streak = rnd() < 0.42, long = Math.round(30 + rnd() * 110);
-        const el = piece('space__mote' + (rnd() < 0.3 ? ' space__mote--brass' : ''), x, y, z, streak ? ' rotateX(90deg)' : '');
-        el.style.setProperty('--w', streak ? '1px' : (1.5 + rnd() * 2).toFixed(1) + 'px');
-        el.style.setProperty('--h', streak ? long + 'px' : el.style.getPropertyValue('--w'));
-        el.style.setProperty('--o', (0.18 + rnd() * 0.6).toFixed(2));
+        const streak = rnd() < 0.42, long = Math.round(30 + rnd() * 110), tint = rnd() < 0.3 ? 1 : 0;
+        const wide = streak ? 1 : 1.5 + rnd() * 2, a = 0.18 + rnd() * 0.6;
+        if (streak) seg(x, y, z - long / 2, x, y, z + long / 2, a, tint);
+        else dots.push({ x, y, z, r: wide / 2, a, tint });
       }
+      cv = document.createElement('canvas');
+      cv.className = 'space__cv'; cv.setAttribute('aria-hidden', 'true');
+      stage.insertBefore(cv, world);
+      ctx = cv.getContext('2d');
+      theme();
       // a number behind each card, on its outer side
       parts.forEach((_, i) => {
         const s = sideOf(i);
@@ -3328,6 +3336,72 @@ void main() {
       });
       Reels.size();
       shown = -2;
+      if (cv) {
+        dpr = clamp(window.devicePixelRatio || 1, 1, 2);
+        const cw = Math.round(vw * dpr), ch = Math.round(vh * dpr);
+        if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; }
+        drawn = '';
+      }
+    }
+
+    /* ----- the drawn scene: the same camera as the cards, worked out by hand -----
+       The world's CSS transform is rotateZ rotateX rotateY translate, about the eye. A point goes through the same steps
+       here: moved against the camera, turned about the eye, then divided by its distance. A line that crosses the plane
+       just in front of the eye is cut there. Lines and specks thin out and fade with distance, as a 1px element does. */
+    const NEARCUT = 60;
+    const pa = { x: 0, y: 0, d: 0 }, pb = { x: 0, y: 0, d: 0 };
+    let cY = 1, sY = 0, cX = 1, sX = 0, cZ = 1, sZ = 0;
+    function toEye(x, y, z, out) {
+      const X = x - cam.x, Y = y - cam.y, Z = z - cam.z - P;
+      const x1 = X * cY + Z * sY, z1 = -X * sY + Z * cY;             // rotateY
+      const y2 = Y * cX - z1 * sX, z2 = Y * sX + z1 * cX;            // rotateX
+      out.x = x1 * cZ - y2 * sZ; out.y = x1 * sZ + y2 * cZ; out.d = -z2;   // rotateZ; d: how far in front of the eye
+    }
+    function theme() {
+      const c = Reels.colors();
+      ink = c.ink; brass = c.brass;
+      drawn = '';
+      wake();
+    }
+    function draw(yaw, pitch, bank, way) {
+      if (!ctx) return;
+      const key = wrote.cam + '|' + way;
+      if (key === drawn) return;
+      drawn = key;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, vw, vh);
+      if (way < 0.01) return;
+      cY = Math.cos(yaw * DEG); sY = Math.sin(yaw * DEG); cX = Math.cos(pitch * DEG); sX = Math.sin(pitch * DEG); cZ = Math.cos(bank * DEG); sZ = Math.sin(bank * DEG);
+      const hx = vw / 2, hy = vh / 2, pad = 40;
+      const tone = [ 'rgb(' + ink[0] + ',' + ink[1] + ',' + ink[2] + ')', 'rgb(' + brass[0] + ',' + brass[1] + ',' + brass[2] + ')' ];
+      ctx.lineCap = 'butt';
+      for (let k = 0; k < segs.length; k++) {
+        const g = segs[k];
+        toEye(g.x1, g.y1, g.z1, pa); toEye(g.x2, g.y2, g.z2, pb);
+        if (pa.d < NEARCUT && pb.d < NEARCUT) continue;
+        if (pa.d < NEARCUT || pb.d < NEARCUT) {                      // cut at the plane in front of the eye
+          const A = pa.d < NEARCUT ? pa : pb, B = A === pa ? pb : pa, t = (NEARCUT - A.d) / (B.d - A.d);
+          A.x += (B.x - A.x) * t; A.y += (B.y - A.y) * t; A.d = NEARCUT;
+        }
+        const ka = P / pa.d, kb = P / pb.d;
+        const ax = hx + pa.x * ka, ay = hy + pa.y * ka, bx = hx + pb.x * kb, by = hy + pb.y * kb;
+        if ((ax < -pad && bx < -pad) || (ax > vw + pad && bx > vw + pad) || (ay < -pad && by < -pad) || (ay > vh + pad && by > vh + pad)) continue;
+        const k2 = (ka + kb) / 2;                                    // scale at the middle of the piece: 1 at the picture plane
+        const alpha = g.a * way * Math.min(1, k2 * 2.2) * Math.min(1, 1.6 / k2);   // far ones fade; one right at the eye fades too
+        if (alpha < 0.012) continue;
+        ctx.globalAlpha = alpha; ctx.strokeStyle = tone[g.tint]; ctx.lineWidth = clamp(k2, 0.6, 2.4);
+        ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
+      }
+      for (let k = 0; k < dots.length; k++) {
+        const g = dots[k];
+        toEye(g.x, g.y, g.z, pa);
+        if (pa.d < NEARCUT) continue;
+        const ka = P / pa.d, x = hx + pa.x * ka, y = hy + pa.y * ka, r = clamp(g.r * ka, 0.5, 5);
+        if (x < -pad || x > vw + pad || y < -pad || y > vh + pad) continue;
+        ctx.globalAlpha = g.a * way * Math.min(1, ka * 2.4) * Math.min(1, 2.2 / ka); ctx.fillStyle = tone[g.tint];
+        ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
     }
 
     /* ----- scroll → (u, f) ----- */
@@ -3371,7 +3445,9 @@ void main() {
         state[i].vis = null; state[i].far = null; state[i].open = null; state[i].tf = ''; state[i].op = ''; state[i].blur = '';
       });
       wrote.cam = ''; wrote.way = ''; wrote.arc = ''; wrote.nums.fill('');
-      world.style.removeProperty('transform'); world.style.removeProperty('--way'); world.style.removeProperty('--arc');
+      drawn = '';
+      if (ctx) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height); }
+      world.style.removeProperty('transform'); world.style.removeProperty('--arc');
       stage.classList.remove('is-deep', 'is-arc');
       deep = null; inArc = null; shown = -2; playing = -2;
       Reels.play(-1);
@@ -3388,7 +3464,7 @@ void main() {
 
       // the eye turns a little toward the pointer on the way in, and a lot once the arc is closed
       const nx = clamp((S.px / vw - 0.5) * 2, -1, 1), ny = clamp((S.py / vh - 0.5) * 2, -1, 1);
-      const want = focused >= 0 && f > 0.5 ? slot[focused] : nx * lerp(3.2, 47, f);
+      const want = focused >= 0 && f > 0.5 ? slot[focused] : nx * lerp(3.2, slot[N - 1] - 1.5, f);   // far enough to bring the outermost card to the middle
       lookX.t = want; lookY.t = -ny * lerp(2, 3.2, f);
       lookX.step(dt); lookY.step(dt);
       let busy = !lookX.settled || !lookY.settled;
@@ -3404,7 +3480,8 @@ void main() {
       const lead = clamp((S.scrollY - S.scroll) / vh, -1, 1) * (1 - f);
       const bank = -lead * 2.4 * Math.sign(B.x - A.x) * Math.sin(Math.PI * t);
       cam.z -= lead * 70;
-      const view = 'rotateZ(' + bank.toFixed(3) + 'deg) rotateX(' + (lookY.x + lead * 1.1).toFixed(3) + 'deg) rotateY(' + lookX.x.toFixed(3) + 'deg) translate3d(' + (-cam.x).toFixed(1) + 'px, ' + (-cam.y).toFixed(1) + 'px, ' + (-cam.z).toFixed(1) + 'px)';
+      const pitch = lookY.x + lead * 1.1;
+      const view = 'rotateZ(' + bank.toFixed(3) + 'deg) rotateX(' + pitch.toFixed(3) + 'deg) rotateY(' + lookX.x.toFixed(3) + 'deg) translate3d(' + (-cam.x).toFixed(1) + 'px, ' + (-cam.y).toFixed(1) + 'px, ' + (-cam.z).toFixed(1) + 'px)';
       if (view !== wrote.cam) { wrote.cam = view; world.style.setProperty('transform', view, 'important'); }   // the flat layout's rule says "none !important"; an inline one outranks it
 
       front = f > 0.5 ? -1 : clamp(Math.round(u), 0, N - 1);
@@ -3466,7 +3543,8 @@ void main() {
         if (o !== wrote.nums[i]) { wrote.nums[i] = o; nums[i].style.setProperty('--o', o); }
       }
       const way = (1 - smooth(0.05, 0.6, f)).toFixed(2), shelf = smooth(0.55, 1, f).toFixed(2);
-      if (way !== wrote.way) { wrote.way = way; world.style.setProperty('--way', way); }
+      wrote.way = way;
+      draw(lookX.x, pitch, bank, +way);
       if (shelf !== wrote.arc) { wrote.arc = shelf; world.style.setProperty('--arc', shelf); }
 
       // what the page around the scene shows
@@ -3500,7 +3578,7 @@ void main() {
     set(roomy.matches);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { measure(); wake(); });
 
-    return { active: () => on, update, measure, relabel, go, nudge };
+    return { active: () => on, update, measure, relabel, go, nudge, theme: () => { if (built) theme(); } };
   })();
   Work.ready();
 
@@ -3573,7 +3651,7 @@ void main() {
     S.themeT = light ? 1 : 0;
     if (themeMeta) themeMeta.content = light ? '#D8DBDF' : '#181C22';
     themeLabel();
-    Reels.theme();
+    Reels.theme(); Space.theme();
     if (persist !== false) store('theme', light ? 'light' : 'dark');
     wake();
   }
@@ -4035,7 +4113,7 @@ void main() {
       ['.about__aside > .meta', '工作之外：斯诺克、篮球、健身、摄影和做饭。'],
 
       ['#work-h', '项目作品'],
-      ['#work .sec__intro', '六个代表项目，涵盖大模型应用、开发工具链与全栈交付。<span class="only-exploded">点击卡片查看详情。</span><span class="only-space">向下滚动依次浏览。</span>'],
+      ['#work .sec__intro', '七个项目，涵盖大模型应用、开发工具链、全栈交付与代码渲染短片。<span class="only-exploded">点击卡片查看详情。</span><span class="only-space">向下滚动依次浏览。</span>'],
 
       ['.part--1 h3', '制造业 AI 业务助手'],
       ['.part--1 .part__line', '面向制造企业销售、客服与计划人员的 RAG + Agent 助手，在一个对话界面内完成知识问答与业务数据查询。'],
@@ -4100,6 +4178,13 @@ void main() {
       ['.part--6 .part__full',
         '<p>一个零依赖、单文件的个人作品集站点。背景由 WebGL2 着色器渲染暗色拉丝金属质感，包含各向异性高光与热着色效果，并以访客光标作为实时光源：主标题的可变字体字宽随光标位置动态变化，卡片投射方向性阴影，点击钛金属表面会触发细微火花效果。首屏的点云由最多约一万个点构成，在 CPU 端完成模拟并通过单次 WebGL2 绘制调用渲染，可在家里工厂的机械零件与 Agent 系统架构两幅图形之间平滑切换。</p>'
         + '<p>整体概念、规格定义与验收均由我完成，代码由 Claude Code 生成，并通过 jsdom 冒烟测试与 Khronos GLSL 验证器校验。在页面任意位置按 <kbd>/</kbd> 可打开内置控制台。</p>'],
+      ['.part--7 h3', '7个在度假，就我在上班？'],
+      ['.part--7 .part__line', '89 秒概率短片，解释「别人都在度假」背后的分母忽视；画面由 three.js 代码与 AI 辅助制作，音效由代码合成。'],
+      ['.part--7 .plate > .spec dt', SPEC2],
+      ['.part--7 .plate > .spec dd', ['three.js、WebGL、无头浏览器逐帧渲染、代码合成音效；Claude Code', '已发布，2026.11（Bilibili、抖音）']],
+      ['.part--7 .part__open', open(7)],
+      ['.part--7', '短片静帧：夜色中的窗户、一只拿着手机的手，手机屏幕上显示着度假照片，配以大字标题「7个在度假，就我在上班？」。', 'data-poster-alt'],
+      ['.part--7 .part__full', '<p>「实验 No.XXX」系列第 002 期，用反直觉的概率解释日常感受。全片 89 秒，16:9 横屏、1080p60 渲染，无配音，只靠画面大字与字幕表达。已于 2026 年 11 月 9 日在 Bilibili 与抖音发布，并标注了平台的 AI 生成内容声明。</p><p>短片从「满屏都是度假照，好像只有自己在上班」的错觉说起，用一组演示参数做估算（非统计数据）：假如你有 200 位好友，每人每年恰好度假 10 天，平均每天就有 200 × 10 ÷ 365 ≈ 5.48 人在度假；若假期随机独立分布，一年中约 99.6% 的日子（约 364 天）至少有一位好友在度假。这种偏差称为<strong>分母忽视</strong>——只看到分子（7 人在度假），忽略了分母（200 位好友）。片中展示的整年日历来自一次固定种子模拟（mulberry32，种子 20261108），种子在看结果前即锁定、不做重抽，其中「今天」这一列恰好是 7 人度假、193 人未度假。全片以「不是都在度假，是好友多。」收尾，并给出估算公式：好友数 × 每人度假天数 ÷ 365。</p><p>制作方式上，每一帧画面都由 three.js / WebGL 代码绘制，并在无头浏览器中逐帧渲染，音效同样由代码合成。项目按选题、脚本、声音、风格帧、前 20 秒、成片与发布包 7 个阶段推进，每个阶段单独验收，画面历经 35 次渲染修订；同时配有校验脚本，对照计算结果核对画面中的每个数字，并检查字幕长度与阅读速度。分工上，我负责选题、各阶段决策（时长、标题、封面与发布）与验收；脚本、代码和音效由 AI 编程工具（主要是 Claude Code）生成。</p><p>页面中播放的是 960×540 网页版，仅保留代码合成音效，未包含公开发布版中的第三方背景音乐。</p>'],
 
       ['#stack-h', '技术栈'],
       ['#stack .sec__intro', '日常开发与项目中使用的技术栈与工具，按领域和使用情况整理。'],

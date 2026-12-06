@@ -29,5 +29,10 @@ Two ways to give a card media, both edited in index.html:
 Present now:
   assistant.jpg   Manufacturing AI assistant, chat view (the demo company and its data are fictional)
   taimao.jpg      Home page of taimaotech.com (first screen, English)
+  no002.mp4       Film "7个在度假，就我在上班？" (89 s, 960x540, 30 fps, sound effects only: the published version's
+                  music is a third-party track and is not included). Source: the 1080p60 master, re-encoded with
+                  ffmpeg -vf scale=960:540,fps=30 -c:v libx264 -crf 26 -c:a aac -b:a 96k -movflags +faststart
+  no002.jpg       Its first frame, shown until the video plays
 
-Specs: 1280x720 or 1600x900 JPG; H.264 MP4, no audio, 6-12 s loop, <= 4 MB each.
+Specs: 1280x720 or 1600x900 JPG; H.264 MP4 with +faststart. A short loop: no audio, 6-12 s, <= 4 MB.
+       A whole film: 960x540 is enough for the card and the Detail view; keep it under about 10 MB.
