@@ -2831,25 +2831,68 @@ void main() {
      (and the shader behind it) can stay asleep while a reel plays. */
   /* ---------- Clip: where a video gets its file from ----------
      A browser can seek in a video, and Safari and every browser on iOS will play it at all, only when the server
-     answers byte-range requests with 206. This site's host answers them with the whole file. So a clip that has to
-     be seekable (the detail window), and every clip on WebKit, is fetched once and played from memory. On a host
-     that does serve ranges the same request finds that out and the browser streams the file as usual. */
+     answers byte-range requests with 206. This site's host answers them with the whole file. On such a host:
+       WebKit        the file is fetched whole and played from memory, the only way it plays there;
+       other engines it streams from its address at once. A player with controls then moves to a copy in memory,
+                     where the progress bar works, once the stream is far enough ahead to spare the connection.
+     On a host that does serve ranges the first question settles it and every browser streams as usual.
+     Each use has its own address (?v=...), so one download never waits on another in the browser's cache. */
   const Clip = (() => {
     const ua = navigator.userAgent || '';
     const webkit = /AppleWebKit/.test(ua) && !/Chrome|Chromium|Edg\/|Android/.test(ua);
-    const got = new Map();
-    function url(src, seekable) {                                   // a promise of an address a <video> can play
-      if ((!webkit && !seekable) || !window.fetch || !window.URL || !URL.createObjectURL) return Promise.resolve(src);
-      if (!got.has(src)) {
-        got.set(src, fetch(src, { headers: { Range: 'bytes=0-1' } }).then((r) => {
-          if (r.status === 206) return src;
-          if (!r.ok) throw new Error('clip');
-          return r.blob().then((file) => URL.createObjectURL(file));
-        }).catch(() => src));
+    const can = !!(window.fetch && window.URL && URL.createObjectURL);
+    const ranged = new Map(), whole = new Map(), held = new Map();
+    const AHEAD = 25;                                               // seconds of film in hand before the second download starts
+    function ranges(src) {                                          // does the host serve byte ranges? asked once per file
+      if (!ranged.has(src)) {
+        ranged.set(src, new Promise((done) => {
+          fetch(src, { headers: { Range: 'bytes=0-1' }, cache: 'no-store' })
+            .then((r) => {                                          // the status is all that is wanted: drop the body
+              if (r.body && r.body.cancel) r.body.cancel().catch(() => {});
+              done(r.status === 206);
+            })
+            .catch(() => done(true));                               // cannot tell: leave it to the browser
+        }));
       }
-      return got.get(src);
+      return ranged.get(src);
     }
-    return { url };
+    function memory(src) {                                          // the whole file, as an address a <video> can seek in
+      if (!whole.has(src)) {
+        whole.set(src, fetch(src + '?v=m').then((r) => (r.ok ? r.blob() : Promise.reject(new Error('clip'))))
+          .then((file) => { const u = URL.createObjectURL(file); held.set(src, u); return u; }).catch(() => src));
+      }
+      return whole.get(src);
+    }
+    function url(src) {                                             // for a silent loop: a promise of an address that plays
+      if (!webkit || !can) return Promise.resolve(src);
+      return ranges(src).then((yes) => (yes ? src : memory(src)));
+    }
+    function player(v, src) {                                       // for a video with controls
+      if (!can) { v.src = src; return; }
+      if (held.has(src)) { v.src = held.get(src); return; }
+      if (webkit) { url(src).then((u) => { if (v.isConnected) v.src = u; }); return; }
+      v.src = src + '?v=d';
+      ranges(src).then((yes) => {
+        if (yes) return;
+        const watch = () => {
+          if (!v.isConnected) return;
+          const b = v.buffered, d = v.duration;
+          if (!(d > 0) || !b.length) return;
+          const end = b.end(b.length - 1);
+          if (end < d - 0.5 && end - v.currentTime < AHEAD) return;
+          v.removeEventListener('progress', watch); v.removeEventListener('timeupdate', watch);
+          memory(src).then((u) => {
+            if (!v.isConnected || u === src) return;
+            const t = v.currentTime, going = !v.paused;
+            v.autoplay = going; v.removeAttribute('poster');
+            v.src = u; v.currentTime = t;
+            if (going) { const p = v.play(); if (p && p.catch) p.catch(() => {}); }
+          });
+        };
+        v.addEventListener('progress', watch); v.addEventListener('timeupdate', watch); watch();
+      });
+    }
+    return { url, player };
   })();
 
 
@@ -3118,7 +3161,7 @@ void main() {
       now.el.classList.add('is-playing');
       if (now.video) {
         const v = now.video;
-        Clip.url(v.dataset.src, false).then((u) => {
+        Clip.url(v.dataset.src).then((u) => {
           if (!v.getAttribute('src')) v.src = u;
           if (items[current] !== now) return;                         // the viewer moved on while the file was coming
           const p = v.play();
@@ -3809,11 +3852,11 @@ void main() {
         media.appendChild(f); media.hidden = false;
       } else if (m.src) {
         const v = document.createElement('video');
-        Clip.url(m.src, true).then((u) => { if (v.isConnected) v.src = u; });
         if (m.poster) v.poster = m.poster;
         v.controls = true; v.muted = true; v.loop = true; v.playsInline = true; v.preload = 'metadata';
         if (!reduce) v.autoplay = true;
         media.appendChild(v); media.hidden = false;
+        Clip.player(v, m.src);
       } else if (m.poster) {
         const im = document.createElement('img');
         im.src = m.poster; im.alt = part.dataset.posterAlt || '';
